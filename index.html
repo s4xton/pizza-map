@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html><html><head><style>html{font-family:'Google Sans Text Numerals','Google Sans Flex','Google Sans',sans-serif}button,input,select,textarea{font-family:inherit}</style></head><!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -20,7 +20,7 @@
   <meta name="twitter:title" content="Aaron's Pizza Map" />
   <meta name="twitter:description" content="Pizzas that Aaron Landry has eaten." />
   <meta name="twitter:image" content="https://s4xton.com/pizza-map/og-image.png" />
-  
+
   <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
 
   <!-- Leaflet CSS -->
@@ -28,7 +28,34 @@
 
   <style>
     body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    #map { height: 100vh; width: 100vw; }
+    #map { height: 100vh; height: 100dvh; width: 100vw; }
+
+    /* Loading / Error Status Pill */
+    .map-status {
+      position: absolute;
+      top: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1001;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 20px;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+    }
+    .map-status.hidden {
+      display: none;
+    }
+    .map-status.error {
+      color: #b91c1c;
+      pointer-events: auto;
+    }
 
     /* Floating Filter Bar - Universal Collapsible Pill */
     .filter-bar {
@@ -192,16 +219,180 @@
       font-weight: 500;
     }
 
+    /* Info Button (FAB stacked above Locate button) & Popover */
+    .info-btn {
+      position: absolute;
+      bottom: 78px;
+      right: 20px;
+      z-index: 1000;
+      width: 44px;
+      height: 44px;
+      background: #ffffff;
+      border: 2px solid rgba(0, 0, 0, 0.2);
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      color: #333333;
+      font-size: 18px;
+      font-weight: 700;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      line-height: 1;
+    }
+    .info-btn:hover {
+      background: #f8fafc;
+    }
+    .info-btn:active {
+      background: #f0f0f0;
+    }
+
+    .info-panel {
+      position: absolute;
+      bottom: 132px;
+      right: 20px;
+      z-index: 1001;
+      width: 280px;
+      max-width: calc(100vw - 32px);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+      padding: 14px 16px;
+      box-sizing: border-box;
+      color: #334155;
+      display: none;
+    }
+    .info-panel.open {
+      display: block;
+    }
+    .info-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .info-panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+    }
+    .info-close-btn {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .info-close-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: #0f172a;
+    }
+    .info-about {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #475569;
+      margin: 0 0 10px 0;
+    }
+    .info-legend-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .info-legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+    }
+    .info-legend-caveat {
+      font-size: 11px;
+      font-style: italic;
+      color: #64748b;
+    }
+    .info-legend {
+      list-style: none;
+      margin: 0 0 10px 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+    }
+    .info-legend li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .info-legend-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .info-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.15);
+    }
+    .info-dot.two-star { background: #d97706; }
+    .info-dot.one-star { background: #2563eb; }
+    .info-dot.visited  { background: #10b981; }
+    .info-dot.closed   { background: #ef4444; opacity: 0.6; }
+    .info-count {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .info-footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+      font-size: 11.5px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     @media (max-width: 768px) {
       .filter-bar {
         top: 12px;
         right: 12px;
+      }
+      .map-status {
+        top: 12px;
+        font-size: 12px;
+        padding: 7px 12px;
+      }
+      .info-panel {
+        right: 12px;
+        bottom: 130px;
       }
     }
 
     /* Dark Mode Theme */
     body.dark-mode {
       background: #0f172a;
+    }
+    body.dark-mode .map-status {
+      background: rgba(15, 23, 42, 0.92);
+      color: #f1f5f9;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    body.dark-mode .map-status.error {
+      color: #fca5a5;
     }
     body.dark-mode .filter-bar {
       background: rgba(15, 23, 42, 0.92);
@@ -242,6 +433,41 @@
       color: #94a3b8;
     }
 
+    /* Info Box in Dark Mode */
+    body.dark-mode .info-panel {
+      background: rgba(15, 23, 42, 0.95);
+      color: #e2e8f0;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+    body.dark-mode .info-panel-title,
+    body.dark-mode .info-count {
+      color: #f8fafc;
+    }
+    body.dark-mode .info-close-btn {
+      color: #94a3b8;
+    }
+    body.dark-mode .info-close-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+    }
+    body.dark-mode .info-about {
+      color: #cbd5e1;
+    }
+    body.dark-mode .info-legend-title,
+    body.dark-mode .info-legend-caveat,
+    body.dark-mode .info-footer {
+      color: #94a3b8;
+    }
+    body.dark-mode .info-footer {
+      border-top-color: #334155;
+    }
+    body.dark-mode .info-dot {
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: none;
+    }
+    body.dark-mode .info-dot.two-star { background: #f59e0b; }
+    body.dark-mode .info-dot.one-star { background: #60a5fa; }
+
     /* Popups in Dark Mode */
     body.dark-mode .leaflet-popup-content-wrapper,
     body.dark-mode .leaflet-popup-tip {
@@ -279,19 +505,30 @@
       border-color: #7f1d1d;
     }
 
-    /* Controls in Dark Mode */
+    /* Controls & Attribution in Dark Mode */
     body.dark-mode .leaflet-bar a,
-    body.dark-mode .locate-btn {
+    body.dark-mode .locate-btn,
+    body.dark-mode .info-btn {
       background-color: #1e293b;
       color: #f8fafc;
       border-color: #334155;
     }
     body.dark-mode .leaflet-bar a:hover,
-    body.dark-mode .locate-btn:active {
+    body.dark-mode .locate-btn:hover,
+    body.dark-mode .locate-btn:active,
+    body.dark-mode .info-btn:hover,
+    body.dark-mode .info-btn:active {
       background-color: #334155;
     }
     body.dark-mode .locate-btn svg {
       fill: #f1f5f9;
+    }
+    body.dark-mode .leaflet-control-attribution {
+      background: rgba(15, 23, 42, 0.85);
+      color: #94a3b8;
+    }
+    body.dark-mode .leaflet-control-attribution a {
+      color: #38bdf8;
     }
 
     /* Popup Styling */
@@ -299,7 +536,7 @@
     .popup-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; color: #0f172a; }
     .popup-title.closed s { color: #64748b; }
     .closed-tag { font-size: 12px; font-weight: 700; color: #ef4444; margin-left: 4px; }
-    
+
     .popup-badge {
       display: inline-block;
       font-size: 11px;
@@ -337,6 +574,9 @@
       align-items: center;
       justify-content: center;
       padding: 0;
+    }
+    .locate-btn:hover {
+      background: #f8fafc;
     }
     .locate-btn:active {
       background: #f0f0f0;
@@ -478,8 +718,10 @@
 </head>
 <body>
 
+  <div id="mapStatus" class="map-status" role="status" aria-live="polite">🍕 Loading pizzas…</div>
+
   <div class="filter-bar" id="filterBar">
-    <button id="filterToggle" class="filter-toggle-btn" aria-label="Toggle filters" title="Toggle filters">
+    <button id="filterToggle" class="filter-toggle-btn" aria-label="Toggle filters" aria-expanded="false" aria-controls="filterContent" title="Toggle filters">
       <span class="toggle-pizza-icon">🍕</span>
       <span class="toggle-filter-label" id="filterStatusLabel">Filters: All</span>
       <span class="toggle-chevron" id="filterChevron">▾</span>
@@ -487,10 +729,10 @@
 
     <div class="filter-content" id="filterContent">
       <div class="filter-buttons-group">
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn" data-filter="★★">★★ Excellent</button>
-        <button class="filter-btn" data-filter="★">★ Recommend</button>
-        <button class="filter-btn" data-filter="✓">✓ Visited</button>
+        <button class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter-btn" data-filter="★★" aria-pressed="false">★★ Excellent</button>
+        <button class="filter-btn" data-filter="★" aria-pressed="false">★ Recommend</button>
+        <button class="filter-btn" data-filter="✓" aria-pressed="false">✓ Visited</button>
       </div>
       <div class="filter-separator"></div>
       <div class="filter-utility-row">
@@ -507,6 +749,42 @@
 
   <div id="map"></div>
 
+  <div id="infoPanel" class="info-panel" role="dialog" aria-label="About Aaron's Pizza Map">
+    <div class="info-panel-header">
+      <h2 class="info-panel-title">🍕 Aaron's Pizza Map</h2>
+      <button id="infoClose" class="info-close-btn" aria-label="Close info" title="Close">×</button>
+    </div>
+    <p class="info-about" id="infoAbout">Every known, recorded pizzeria Aaron Landry has visited.</p>
+    <div class="info-legend-heading">
+      <span class="info-legend-title">Legend</span>
+      <span class="info-legend-caveat">Ratings are incomplete.</span>
+    </div>
+    <ul class="info-legend">
+      <li>
+        <span class="info-legend-label"><span class="info-dot two-star"></span>★★ Excellent</span>
+        <span class="info-count" id="countTwoStar">—</span>
+      </li>
+      <li>
+        <span class="info-legend-label"><span class="info-dot one-star"></span>★ Recommend</span>
+        <span class="info-count" id="countOneStar">—</span>
+      </li>
+      <li>
+        <span class="info-legend-label"><span class="info-dot visited"></span>✓ Visited</span>
+        <span class="info-count" id="countVisited">—</span>
+      </li>
+      <li>
+        <span class="info-legend-label"><span class="info-dot closed"></span>× Closed</span>
+        <span class="info-count" id="countClosed">—</span>
+      </li>
+    </ul>
+    <div class="info-footer">
+      <span id="infoTotal"></span>
+      <span id="infoLastUpdated"></span>
+    </div>
+  </div>
+
+  <button id="infoBtn" class="info-btn" title="About this map" aria-label="About this map" aria-expanded="false" aria-controls="infoPanel">i</button>
+
   <button id="locate-me" class="locate-btn" title="Find my location" aria-label="Find my location">
     <svg viewBox="0 0 24 24">
       <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
@@ -515,7 +793,6 @@
 
   <!-- Leaflet & PapaParse Scripts -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 
   <script>
@@ -527,8 +804,10 @@
     // --- Geolocation FAB Logic ---
     var locateBtn = document.getElementById('locate-me');
     var userLocationMarker = null;
+    var userAccuracyCircle = null;
 
     if (locateBtn) {
+      L.DomEvent.disableClickPropagation(locateBtn);
       locateBtn.addEventListener('click', function(e) {
         e.preventDefault();
         // Tells Leaflet to find device location, center on it, and zoom in
@@ -537,12 +816,17 @@
     }
 
     map.on('locationfound', function(e) {
+      var accuracyRadius = Math.max(e.accuracy || 25, 25);
       if (userLocationMarker) {
         userLocationMarker.setLatLng(e.latlng);
+        if (userAccuracyCircle) {
+          userAccuracyCircle.setLatLng(e.latlng);
+          userAccuracyCircle.setRadius(accuracyRadius);
+        }
       } else {
-        // Optional: keep the subtle accuracy ring so you know GPS precision
-        L.circle(e.latlng, {
-          radius: Math.max(e.accuracy || 25, 25),
+        // Keep the subtle accuracy ring so you know GPS precision
+        userAccuracyCircle = L.circle(e.latlng, {
+          radius: accuracyRadius,
           color: '#ff4444',
           weight: 1,
           fillColor: '#ff4444',
@@ -557,14 +841,14 @@
           iconAnchor: [15, 15]
         });
 
-        userLocationMarker = L.marker(e.latlng, { 
-          icon: hunterIcon, 
+        userLocationMarker = L.marker(e.latlng, {
+          icon: hunterIcon,
           zIndexOffset: 1000 // Keeps your location floating on top of nearby restaurant pins
         }).addTo(map);
       }
     });
 
-    map.on('locationerror', function(e) {
+    map.on('locationerror', function() {
       alert('Unable to find your location. Please ensure location services are enabled on your device.');
     });
 
@@ -573,8 +857,8 @@
     var darkTileUrl  = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
     var tileAttr = 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ';
 
-    var lightLayer = L.tileLayer(lightTileUrl, { attribution: tileAttr, maxZoom: 16 });
-    var darkLayer  = L.tileLayer(darkTileUrl,  { attribution: tileAttr, maxZoom: 16 });
+    var lightLayer = L.tileLayer(lightTileUrl, { attribution: tileAttr, maxNativeZoom: 16, maxZoom: 19 });
+    var darkLayer  = L.tileLayer(darkTileUrl,  { attribution: tileAttr, maxNativeZoom: 16, maxZoom: 19 });
 
     /* 2. Custom Stacking Panes */
     map.createPane('closedPane');
@@ -614,6 +898,12 @@
       opacity: 1
     });
 
+    function hideHoverTooltip() {
+      if (map.hasLayer(hoverTooltip)) {
+        map.removeLayer(hoverTooltip);
+      }
+    }
+
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -621,6 +911,21 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeHttpUrl(raw) {
+      if (!raw) return '';
+      var trimmed = String(raw).trim();
+      if (!/^https?:\/\//i.test(trimmed)) return '';
+      try {
+        var parsed = new URL(trimmed);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch (e) {
+        return '';
+      }
+      return '';
     }
 
     /* Exact cached DOM label width measurement (matches rendered font & padding) */
@@ -663,7 +968,7 @@
       var mapEl = map.getContainer();
       if (!mapEl) return rects;
       var mapRect = mapEl.getBoundingClientRect();
-      var selectors = ['#filterBar', '#locate-me', '.leaflet-control-zoom'];
+      var selectors = ['#filterBar', '#locate-me', '#infoBtn', '#infoPanel', '.leaflet-control-zoom'];
       selectors.forEach(function(sel) {
         var el = document.querySelector(sel);
         if (el) {
@@ -849,42 +1154,42 @@
       });
     }
 
-/* Marker color resolver: softened, cohesive palette for dark mode */
-function getMarkerColors(meta, isDark) {
-  if (meta.isClosed) {
-    return {
-      fillColor: isDark ? '#ef4444' : '#ef4444',
-      strokeColor: isDark ? '#475569' : '#94a3b8',
-      radius: 4.5,
-      opacity: isDark ? 0.45 : 0.5,
-      weight: 1
-    };
-  } else if (meta.isTwoStar) {
-    return {
-      fillColor: isDark ? '#f59e0b' : '#d97706',           // Warm Honey Amber
-      strokeColor: isDark ? 'rgba(255, 255, 255, 0.35)' : '#ffffff', // Soft translucent halo
-      radius: 7.5,
-      opacity: isDark ? 0.9 : 0.95,
-      weight: isDark ? 1 : 1.5
-    };
-  } else if (meta.isOneStar) {
-    return {
-      fillColor: isDark ? '#60a5fa' : '#2563eb',           // Soft Cornflower Blue
-      strokeColor: isDark ? 'rgba(255, 255, 255, 0.25)' : '#ffffff',
-      radius: 6,
-      opacity: isDark ? 0.85 : 0.9,
-      weight: isDark ? 1 : 1.5
-    };
-  } else {
-    return {
-      fillColor: isDark ? '#10b981' : '#10b981',           // Muted Emerald / Sage
-      strokeColor: isDark ? 'rgba(255, 255, 255, 0.2)' : '#ffffff',
-      radius: 5.5,
-      opacity: isDark ? 0.75 : 0.9,                        // Calmer opacity for majority pins
-      weight: isDark ? 1 : 1.5
-    };
-  }
-}
+    /* Marker color resolver: softened, cohesive palette for dark mode */
+    function getMarkerColors(meta, isDark) {
+      if (meta.isClosed) {
+        return {
+          fillColor: '#ef4444',
+          strokeColor: isDark ? '#475569' : '#94a3b8',
+          radius: 4.5,
+          opacity: isDark ? 0.45 : 0.5,
+          weight: 1
+        };
+      } else if (meta.isTwoStar) {
+        return {
+          fillColor: isDark ? '#f59e0b' : '#d97706',           // Warm Honey Amber
+          strokeColor: isDark ? 'rgba(255, 255, 255, 0.35)' : '#ffffff', // Soft translucent halo
+          radius: 7.5,
+          opacity: isDark ? 0.9 : 0.95,
+          weight: isDark ? 1 : 1.5
+        };
+      } else if (meta.isOneStar) {
+        return {
+          fillColor: isDark ? '#60a5fa' : '#2563eb',           // Soft Cornflower Blue
+          strokeColor: isDark ? 'rgba(255, 255, 255, 0.25)' : '#ffffff',
+          radius: 6,
+          opacity: isDark ? 0.85 : 0.9,
+          weight: isDark ? 1 : 1.5
+        };
+      } else {
+        return {
+          fillColor: '#10b981',                                // Muted Emerald / Sage
+          strokeColor: isDark ? 'rgba(255, 255, 255, 0.2)' : '#ffffff',
+          radius: 5.5,
+          opacity: isDark ? 0.75 : 0.9,                        // Calmer opacity for majority pins
+          weight: isDark ? 1 : 1.5
+        };
+      }
+    }
 
     function updateMarkerStyles(isDark) {
       allMarkers.forEach(function(m) {
@@ -893,6 +1198,7 @@ function getMarkerColors(meta, isDark) {
           fillColor: c.fillColor,
           color: c.strokeColor,
           radius: c.radius,
+          weight: c.weight,
           fillOpacity: c.opacity
         });
       });
@@ -913,9 +1219,45 @@ function getMarkerColors(meta, isDark) {
         radius: c.radius,
         fillColor: c.fillColor,
         color: c.strokeColor,
-        weight: 1.5,
+        weight: c.weight,
         fillOpacity: c.opacity
       });
+    }
+
+    function updateInfoBoxStats(stats) {
+      var aboutEl = document.getElementById('infoAbout');
+      if (aboutEl) {
+        aboutEl.textContent = stats.oldestDate
+          ? 'Every known, recorded pizzeria Aaron Landry has visited since ' + stats.oldestDate + '.'
+          : 'Every known, recorded pizzeria Aaron Landry has visited.';
+      }
+      var twoStarEl = document.getElementById('countTwoStar');
+      var oneStarEl = document.getElementById('countOneStar');
+      var visitedEl = document.getElementById('countVisited');
+      var closedEl = document.getElementById('countClosed');
+      var totalEl = document.getElementById('infoTotal');
+      var updatedEl = document.getElementById('infoLastUpdated');
+
+      if (twoStarEl) twoStarEl.textContent = stats.twoStar.toLocaleString();
+      if (oneStarEl) oneStarEl.textContent = stats.oneStar.toLocaleString();
+      if (visitedEl) visitedEl.textContent = stats.visited.toLocaleString();
+      if (closedEl) closedEl.textContent = stats.closed.toLocaleString();
+      if (totalEl) totalEl.textContent = stats.total.toLocaleString() + ' total';
+      if (updatedEl) {
+        updatedEl.textContent = stats.newestDate ? 'Updated ' + stats.newestDate : '';
+      }
+    }
+
+    var mapStatusEl = document.getElementById('mapStatus');
+    function hideMapStatus() {
+      if (mapStatusEl) mapStatusEl.classList.add('hidden');
+    }
+    function showMapError(msg) {
+      if (mapStatusEl) {
+        mapStatusEl.textContent = msg;
+        mapStatusEl.classList.remove('hidden');
+        mapStatusEl.classList.add('error');
+      }
     }
 
     /* 4. Parse CSV and build pins */
@@ -924,21 +1266,42 @@ function getMarkerColors(meta, isDark) {
       header: true,
       skipEmptyLines: true,
       complete: function(results) {
-        results.data.forEach(function(row) {
+        var stats = {
+          twoStar: 0,
+          oneStar: 0,
+          visited: 0,
+          closed: 0,
+          total: 0,
+          oldestDate: '',
+          newestDate: ''
+        };
+
+        (results.data || []).forEach(function(row) {
           var lat = parseFloat(row.Lat);
           var lng = parseFloat(row.Lng);
-          var venue = row.Venue || 'Pizzeria';
+          var venue = (row.Venue || '').trim() || 'Pizzeria';
           var rating = (row.Rating || '').trim();
-          var address = row.Address || '';
-          var notes = row.Notes || '';
-          var date = row.Date || '';
-          var venueUrl = (row['Venue URL'] || '').trim();
-          var visitUrl = (row['Visit URL'] || '').trim();
+          var address = (row.Address || '').trim();
+          var notes = (row.Notes || '').trim();
+          var date = (row.Date || '').trim();
+          var venueUrl = sanitizeHttpUrl(row['Venue URL']);
+          var visitUrl = sanitizeHttpUrl(row['Visit URL']);
 
           if (!isNaN(lat) && !isNaN(lng)) {
             var isClosed = rating.indexOf('×') !== -1;
             var isTwoStar = rating.indexOf('★★') !== -1;
             var isOneStar = !isTwoStar && (rating.indexOf('★') !== -1);
+
+            stats.total++;
+            if (isClosed) stats.closed++;
+            else if (isTwoStar) stats.twoStar++;
+            else if (isOneStar) stats.oneStar++;
+            else stats.visited++;
+
+            if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+              if (!stats.oldestDate || date < stats.oldestDate) stats.oldestDate = date;
+              if (!stats.newestDate || date > stats.newestDate) stats.newestDate = date;
+            }
 
             var marker = createCircleMarker(lat, lng, isClosed, isTwoStar, isOneStar);
 
@@ -952,24 +1315,29 @@ function getMarkerColors(meta, isDark) {
             }
 
             var linksHtml = '';
-            if (visitUrl) { linksHtml += '<a href="' + visitUrl + '" target="_blank" rel="noopener">Post ↗</a>'; }
-            if (venueUrl) { linksHtml += '<a href="' + venueUrl + '" target="_blank" rel="noopener">Website ↗</a>'; }
+            if (visitUrl) { linksHtml += '<a href="' + escapeHtml(visitUrl) + '" target="_blank" rel="noopener noreferrer">Post ↗</a>'; }
+            if (venueUrl) { linksHtml += '<a href="' + escapeHtml(venueUrl) + '" target="_blank" rel="noopener noreferrer">Website ↗</a>'; }
+
+            var safeVenue = escapeHtml(venue);
+            var safeAddress = escapeHtml(address);
+            var safeNotes = escapeHtml(notes);
+            var safeDate = escapeHtml(date);
 
             var titleHtml = isClosed
-              ? '<div class="popup-title closed"><s>' + venue + '</s><span class="closed-tag">(Closed)</span></div>'
-              : '<div class="popup-title">' + venue + '</div>';
+              ? '<div class="popup-title closed"><s>' + safeVenue + '</s><span class="closed-tag">(Closed)</span></div>'
+              : '<div class="popup-title">' + safeVenue + '</div>';
 
             var mapNavUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((venue ? venue + ' ' : '') + address);
 
             var addressHtml = address
-              ? '<div class="popup-address"><a href="' + mapNavUrl + '" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">' + address + '</a></div>'
+              ? '<div class="popup-address"><a href="' + escapeHtml(mapNavUrl) + '" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">' + safeAddress + '</a></div>'
               : '';
 
             var popupContent = titleHtml +
               '<div>' + badgeHtml + '</div>' +
-              (date ? '<div class="popup-meta">Last visited: ' + date + '</div>' : '') +
+              (date ? '<div class="popup-meta">Last visited: ' + safeDate + '</div>' : '') +
               addressHtml +
-              (notes ? '<div class="popup-notes">"' + notes + '"</div>' : '') +
+              (notes ? '<div class="popup-notes">"' + safeNotes + '"</div>' : '') +
               (linksHtml ? '<div class="popup-links">' + linksHtml + '</div>' : '');
 
             marker.bindPopup(popupContent);
@@ -1002,22 +1370,20 @@ function getMarkerColors(meta, isDark) {
               }
             });
 
-            marker.on('mouseout', function() {
-              if (map.hasLayer(hoverTooltip)) {
-                map.removeLayer(hoverTooltip);
-              }
-            });
-
-            marker.on('popupopen', function() {
-              if (map.hasLayer(hoverTooltip)) {
-                map.removeLayer(hoverTooltip);
-              }
-            });
+            marker.on('mouseout', hideHoverTooltip);
+            marker.on('popupopen', hideHoverTooltip);
 
             allMarkers.push(marker);
           }
         });
 
+        if (allMarkers.length === 0) {
+          showMapError('⚠️ Unable to load pizza data. Please try refreshing.');
+          return;
+        }
+
+        hideMapStatus();
+        updateInfoBoxStats(stats);
         applyFilters();
 
         var isMobile = window.innerWidth <= 768;
@@ -1028,11 +1394,14 @@ function getMarkerColors(meta, isDark) {
         } else {
           // Desktop / wide screens: fit US and Europe across the width
           var defaultBounds = L.latLngBounds(
-            [24.0, -125.0], 
+            [24.0, -125.0],
             [58.0, 16.0]
           );
           map.fitBounds(defaultBounds, { padding: [20, 20] });
         }
+      },
+      error: function() {
+        showMapError('⚠️ Unable to load pizza data. Please try refreshing.');
       }
     });
 
@@ -1050,7 +1419,7 @@ function getMarkerColors(meta, isDark) {
           include = true;
         } else if (currentFilter === '★' && m.meta.isOneStar) {
           include = true;
-        } else if (currentFilter === '✓' && (!m.meta.isTwoStar && !m.meta.isOneStar)) {
+        } else if (currentFilter === '✓' && (!m.meta.isTwoStar && !m.meta.isOneStar && !m.meta.isClosed)) {
           include = true;
         }
 
@@ -1064,40 +1433,106 @@ function getMarkerColors(meta, isDark) {
 
     map.on('zoomstart', function() {
       labelsGroup.clearLayers();
+      hideHoverTooltip();
     });
+    map.on('movestart', hideHoverTooltip);
     map.on('moveend zoomend resize', scheduleUpdateLabels);
 
-    /* 6. Event listeners */
+    /* 6. Event listeners & Accessibility */
     var filterBar = document.getElementById('filterBar');
     var filterToggleBtn = document.getElementById('filterToggle');
     var filterStatusLabel = document.getElementById('filterStatusLabel');
+    var infoBtn = document.getElementById('infoBtn');
+    var infoPanel = document.getElementById('infoPanel');
+    var infoCloseBtn = document.getElementById('infoClose');
+
+    function setFilterOpen(open) {
+      if (!filterBar || !filterToggleBtn) return;
+      filterBar.classList.toggle('open', open);
+      filterToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      scheduleUpdateLabels();
+    }
+
+    function setInfoOpen(open) {
+      if (!infoPanel || !infoBtn) return;
+      infoPanel.classList.toggle('open', open);
+      infoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      scheduleUpdateLabels();
+    }
 
     if (filterBar) {
       L.DomEvent.disableClickPropagation(filterBar);
       L.DomEvent.disableScrollPropagation(filterBar);
     }
+    if (infoBtn) {
+      L.DomEvent.disableClickPropagation(infoBtn);
+    }
+    if (infoPanel) {
+      L.DomEvent.disableClickPropagation(infoPanel);
+      L.DomEvent.disableScrollPropagation(infoPanel);
+    }
 
     if (filterToggleBtn && filterBar) {
       filterToggleBtn.addEventListener('click', function(e) {
         e.stopPropagation();
-        filterBar.classList.toggle('open');
+        var nextOpen = !filterBar.classList.contains('open');
+        if (nextOpen) setInfoOpen(false);
+        setFilterOpen(nextOpen);
       });
     }
 
-    // Close mobile filter dropdown when tapping anywhere on the map
+    if (infoBtn && infoPanel) {
+      infoBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var nextOpen = !infoPanel.classList.contains('open');
+        if (nextOpen) setFilterOpen(false);
+        setInfoOpen(nextOpen);
+      });
+    }
+
+    if (infoCloseBtn) {
+      infoCloseBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        setInfoOpen(false);
+        if (infoBtn) infoBtn.focus();
+      });
+    }
+
+    // Close open panels when tapping anywhere on the map
     map.on('click', function() {
       if (filterBar && filterBar.classList.contains('open')) {
-        filterBar.classList.remove('open');
+        setFilterOpen(false);
+      }
+      if (infoPanel && infoPanel.classList.contains('open')) {
+        setInfoOpen(false);
+      }
+    });
+
+    // Close open panels on Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        if (infoPanel && infoPanel.classList.contains('open')) {
+          setInfoOpen(false);
+          if (infoBtn) infoBtn.focus();
+        }
+        if (filterBar && filterBar.classList.contains('open')) {
+          setFilterOpen(false);
+          if (filterToggleBtn) filterToggleBtn.focus();
+        }
       }
     });
 
     document.querySelectorAll('.filter-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
-        document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.querySelectorAll('.filter-btn').forEach(function(b) {
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
         btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
         currentFilter = btn.getAttribute('data-filter');
 
-        // Update mobile pill label
+        // Update pill label
         if (filterStatusLabel) {
           var labelText = 'Filters: ' + (currentFilter === 'all' ? 'All' : currentFilter);
           filterStatusLabel.textContent = labelText;
@@ -1106,9 +1541,7 @@ function getMarkerColors(meta, isDark) {
         applyFilters();
 
         // Auto-collapse dropdown once an option is selected
-        if (filterBar) {
-          filterBar.classList.remove('open');
-        }
+        setFilterOpen(false);
       });
     });
 
@@ -1118,6 +1551,22 @@ function getMarkerColors(meta, isDark) {
     });
 
     /* --- Theme Toggle & Persistence Logic --- */
+    function getSavedTheme() {
+      try {
+        return localStorage.getItem('pizza_map_theme');
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveTheme(value) {
+      try {
+        localStorage.setItem('pizza_map_theme', value);
+      } catch (e) {
+        // Ignore storage errors in restricted browsing contexts
+      }
+    }
+
     function applyTheme(dark) {
       isDarkMode = dark;
       if (isDarkMode) {
@@ -1127,7 +1576,7 @@ function getMarkerColors(meta, isDark) {
         var iconEl = document.querySelector('.theme-icon');
         if (iconEl) iconEl.textContent = '☀️';
         var labelEl = document.querySelector('.theme-label');
-        if (labelEl) labelEl.textContent = ' Light';
+        if (labelEl) labelEl.textContent = 'Light';
         var btn = document.getElementById('themeToggle');
         if (btn) btn.setAttribute('title', 'Switch to light mode');
       } else {
@@ -1137,7 +1586,7 @@ function getMarkerColors(meta, isDark) {
         var iconEl = document.querySelector('.theme-icon');
         if (iconEl) iconEl.textContent = '🌙';
         var labelEl = document.querySelector('.theme-label');
-        if (labelEl) labelEl.textContent = ' Dark';
+        if (labelEl) labelEl.textContent = 'Dark';
         var btn = document.getElementById('themeToggle');
         if (btn) btn.setAttribute('title', 'Switch to dark mode');
       }
@@ -1146,7 +1595,7 @@ function getMarkerColors(meta, isDark) {
 
     function toggleTheme() {
       var next = !isDarkMode;
-      localStorage.setItem('pizza_map_theme', next ? 'dark' : 'light');
+      saveTheme(next ? 'dark' : 'light');
       applyTheme(next);
     }
 
@@ -1156,7 +1605,7 @@ function getMarkerColors(meta, isDark) {
     }
 
     // Initialize theme: saved preference -> OS preference fallback
-    var savedTheme = localStorage.getItem('pizza_map_theme');
+    var savedTheme = getSavedTheme();
     var systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var startDark = savedTheme !== null ? (savedTheme === 'dark') : systemPrefersDark;
     applyTheme(startDark);
@@ -1164,7 +1613,7 @@ function getMarkerColors(meta, isDark) {
     // Watch for OS theme changes if user has not set a manual preference
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
-        if (localStorage.getItem('pizza_map_theme') === null) {
+        if (getSavedTheme() === null) {
           applyTheme(e.matches);
         }
       });
