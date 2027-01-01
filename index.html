@@ -301,6 +301,14 @@
       color: #475569;
       margin: 0 0 10px 0;
     }
+    .info-about a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .info-about a:hover {
+      text-decoration: underline;
+    }
     .info-legend-heading {
       display: flex;
       align-items: baseline;
@@ -452,6 +460,9 @@
     }
     body.dark-mode .info-about {
       color: #cbd5e1;
+    }
+    body.dark-mode .info-about a {
+      color: #38bdf8;
     }
     body.dark-mode .info-legend-title,
     body.dark-mode .info-legend-caveat,
@@ -754,7 +765,7 @@
       <h2 class="info-panel-title">🍕 Aaron's Pizza Map</h2>
       <button id="infoClose" class="info-close-btn" aria-label="Close info" title="Close">×</button>
     </div>
-    <p class="info-about" id="infoAbout">Every known, recorded pizzeria Aaron Landry has visited.</p>
+    <p class="info-about" id="infoAbout">Every recorded pizzeria Aaron Landry has visited. For more info, visit <a href="https://s4xton.com/" target="_blank" rel="noopener noreferrer">s4xton.com</a>.</p>
     <div class="info-legend-heading">
       <span class="info-legend-title">Legend</span>
       <span class="info-legend-caveat">Ratings are incomplete.</span>
@@ -1225,12 +1236,6 @@
     }
 
     function updateInfoBoxStats(stats) {
-      var aboutEl = document.getElementById('infoAbout');
-      if (aboutEl) {
-        aboutEl.textContent = stats.oldestDate
-          ? 'Every known, recorded pizzeria Aaron Landry has visited since ' + stats.oldestDate + '.'
-          : 'Every known, recorded pizzeria Aaron Landry has visited.';
-      }
       var twoStarEl = document.getElementById('countTwoStar');
       var oneStarEl = document.getElementById('countOneStar');
       var visitedEl = document.getElementById('countVisited');
@@ -1272,7 +1277,6 @@
           visited: 0,
           closed: 0,
           total: 0,
-          oldestDate: '',
           newestDate: ''
         };
 
@@ -1299,7 +1303,6 @@
             else stats.visited++;
 
             if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-              if (!stats.oldestDate || date < stats.oldestDate) stats.oldestDate = date;
               if (!stats.newestDate || date > stats.newestDate) stats.newestDate = date;
             }
 
